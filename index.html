@@ -1,87 +1,38 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Jio TV Player</title>
-    <script src="https://cdn.dashjs.org/latest/dash.all.min.js"></script>
-    <style>
-        body {
-            margin: 0;
-            padding: 0;
-            background: #000;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            min-height: 100vh;
-            font-family: Arial, sans-serif;
-        }
-        .container {
-            width: 100%;
-            max-width: 800px;
-            padding: 20px;
-        }
-        video {
-            width: 100%;
-            height: auto;
-            border-radius: 10px;
-            box-shadow: 0 0 20px rgba(0,0,0,0.5);
-        }
-        .status {
-            color: #fff;
-            margin-top: 20px;
-            padding: 10px;
-            background: #333;
-            border-radius: 5px;
-            font-size: 14px;
-        }
-    </style>
-</head>
-<body>
-    <div class="container">
-        <video id="videoPlayer" controls autoplay></video>
-        <div class="status" id="status">प्लेयर शुरू हो रहा है...</div>
-    </div>
-
-    <script>
-        // आपका दिया हुआ लिंक
-        var videoUrl = "https://jiotvpllive.cdn.jio.com/bpk-tv/Star_Sports_HD1_Hindi_BTS/output/index.mpd?Cookie=hdnea=st=1772699165~exp=1772785565~acl=/*~hmac=9eed5407f6442b7bb848ca05bdafe860161599e5cc88f8449cd77af0b7fe401d";
-        
-        // आपके लिंक से निकाली गई DRM Keys
-        // drmLicense=400131994b445d8c8817202248760fda:2d56cb6f07a75b9aff165d534ae2bfc4
-        var keyId = "400131994b445d8c8817202248760fda";  // पहला भाग
-        var key = "2d56cb6f07a75b9aff165d534ae2bfc4";     // दूसरा भाग
-        
-        // DRM प्रोटेक्शन डेटा तैयार करें
-        var protectionData = {
-            "org.w3.clearkey": {
-                "clearkeys": {
-                    [keyId]: key
-                }
-            }
-        };
-
-        // वीडियो एलिमेंट और प्लेयर सेट करें
-        var video = document.getElementById('videoPlayer');
-        var player = dashjs.MediaPlayer().create();
-        var statusDiv = document.getElementById('status');
-
-        // प्लेयर इवेंट्स
-        player.on(dashjs.MediaPlayer.events.ERROR, function(e) {
-            statusDiv.innerHTML = "एरर: " + JSON.stringify(e.error);
-            console.error("Error:", e);
+console.error("Player Error:", e);
         });
-
-        player.on(dashjs.MediaPlayer.events.CAN_PLAY, function() {
-            statusDiv.innerHTML = "वीडियो चल रहा है...";
+        
+        player.on(dashjs.MediaPlayer.events.MANIFEST_LOADED, function() {
+            statusDiv.innerHTML = "✅ Manifest loaded - Starting stream...";
+            debugDiv.innerHTML = "🟢 Connected successfully!";
         });
-
+        
+        player.on(dashjs.MediaPlayer.events.PLAYBACK_PLAYING, function() {
+            statusDiv.innerHTML = "▶️ Playing now! (Network Stream style)";
+            debugDiv.innerHTML = "🟢 Streaming active";
+        });
+        
+        player.on(dashjs.MediaPlayer.events.PLAYBACK_ERROR, function(e) {
+            statusDiv.innerHTML = "❌ Playback error";
+            debugDiv.innerHTML = "🔴 " + JSON.stringify(e).substring(0, 200);
+        });
+        
         // प्लेयर शुरू करें
         try {
             player.initialize(video, videoUrl, true);
-            player.setProtectionData(protectionData);
-            statusDiv.innerHTML = "कनेक्ट हो रहा है...";
+            player.setProtectionData(protData);
+            statusDiv.innerHTML = "⏳ Setting up DRM protection...";
+            
+            // Network Stream ऐप की तरह एक्स्ट्रा सेटिंग्स
+            player.attachSource(videoUrl);
+            
         } catch(e) {
-            statusDiv.innerHTML = "शुरू करने में एरर: " + e.message;
+            statusDiv.innerHTML = "❌ Initialization error";
+            debugDiv.innerHTML = "🔴 " + e.message;
         }
+        
+        // कुकी को अलग से सेट करने की कोशिश करें
+        document.cookie = "hdnea=st=1772699165~exp=1772785565~acl=/*~hmac=9eed5407f6442b7bb848ca05bdafe860161599e5cc88f8449cd77af0b7fe401d; path=/; domain=.cdn.jio.com";
+        
     </script>
 </body>
 </html>
